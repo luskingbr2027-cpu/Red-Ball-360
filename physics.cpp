@@ -13,11 +13,38 @@ Vec2 closest_point_on_rect(const Vec2& p, const Rect& r) {
 }
 } // namespace
 
+void update_moving_platforms(LevelData& level, float dt) {
+    for (auto& mp : level.moving_platforms) {
+        float dx = mp.end_pos.x - mp.start_pos.x;
+        float dy = mp.end_pos.y - mp.start_pos.y;
+        float dist = std::sqrt(dx * dx + dy * dy);
+        float step_t = (dist > 0.001f) ? ((mp.speed * dt) / dist) : 0.0f;
+
+        mp.progress += static_cast<float>(mp.direction) * step_t;
+        if (mp.progress >= 1.0f) {
+            mp.progress = 1.0f;
+            mp.direction = -1;
+        } else if (mp.progress <= 0.0f) {
+            mp.progress = 0.0f;
+            mp.direction = 1;
+        }
+
+        float prev_x = mp.rect.x;
+        float prev_y = mp.rect.y;
+        mp.rect.x = mp.start_pos.x + dx * mp.progress;
+        mp.rect.y = mp.start_pos.y + dy * mp.progress;
+        mp.delta.x = mp.rect.x - prev_x;
+        mp.delta.y = mp.rect.y - prev_y;
+    }
+}
+
 void update_player_physics(Player& player, const InputState& input,
                            LevelData& level, const PhysicsConfig& cfg, float dt) {
     if (player.dead || player.level_cleared) {
         return;
     }
+
+    update_moving_platforms(level, dt);
 
     if (player.hurt_timer > 0.0f) {
         player.hurt_timer = std::max(0.0f, player.hurt_timer - dt);
@@ -106,6 +133,37 @@ void update_player_physics(Player& player, const InputState& input,
         }
     }
 
+    for (const auto& mp : level.moving_platforms) {
+        Vec2 closest = closest_point_on_rect(player.pos, mp.rect);
+        float dx = player.pos.x - closest.x;
+        float dy = player.pos.y - closest.y;
+        float dist_sq = dx * dx + dy * dy;
+
+        if (dist_sq < player.radius * player.radius) {
+            float dist = std::sqrt(dist_sq);
+            Vec2 normal{0.0f, -1.0f};
+            float penetration = player.radius - dist;
+            if (dist > 0.0001f) {
+                normal.x = dx / dist;
+                normal.y = dy / dist;
+            }
+            player.pos.x += normal.x * penetration;
+            player.pos.y += normal.y * penetration;
+
+            float vn = player.vel.x * normal.x + player.vel.y * normal.y;
+            if (vn < 0.0f) {
+                player.vel.x -= vn * normal.x;
+                player.vel.y -= vn * normal.y;
+            }
+
+            if (normal.y < -0.65f) {
+                player.on_ground = true;
+                player.pos.x += mp.delta.x;
+                player.pos.y += mp.delta.y;
+            }
+        }
+    }
+
     for (auto& box : level.boxes) {
         Vec2 closest = closest_point_on_rect(player.pos, box.rect);
         float dx = player.pos.x - closest.x;
@@ -160,7 +218,7 @@ void update_player_physics(Player& player, const InputState& input,
         player_box.y < level.goal_zone.y + level.goal_zone.h &&
         player_box.y + player_box.h > level.goal_zone.y;
 
-    if (overlaps_goal) {
+    if (overlaps_goal && !level.has_boss) {
         player.level_cleared = true;
         player.anim_state = PlayerAnimState::Victory;
         return;

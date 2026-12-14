@@ -1,15 +1,18 @@
 # Guia de Build - Red Ball 360
 
-## Estado Atual
-- Código-fonte modular em C++17 organizado em `include/` e `src/`, junto com `CMakeLists.txt` e workflow `.github/workflows/build.yml`.
-- **Limitação atual:** Nenhum `default.xex` foi compilado ou testado neste ambiente porque o toolchain `powerpc-xsdk-elf` e o SDK `xsdk` não estão presentes aqui.
+## Conteudo Montado
+- Estruturas, estados e configuracoes em `include/game_types.h`.
+- Fisica de movimento, rolagem, pulo, caixas empurraveis e plataformas moveis em `src/physics.cpp`.
+- Inimigos com patrulha, movimento em plataforma e perseguicao em `src/enemies.cpp`.
+- Chefes de fim de mundo com padroes e janelas de vulnerabilidade em `src/bosses.cpp`.
+- Gerador de mundos (Campo Verde, Fabrica e Montanhas) e fases (1 a 10 por mundo, com chefe na fase 10) em `src/levels.cpp`.
+- Salvamento offline de progresso, moedas, estrelas e volumes em `src/save.cpp`.
+- Navegacao de telas e menus em `src/menu.cpp` e audio em `src/audio.cpp`.
+- **Nota:** Nenhum `default.xex` foi compilado ou testado neste ambiente por ausencia da toolchain `powerpc-xsdk-elf` e do SDK `xsdk`.
 
-## Teste Local de Simulação
+## Compilacao de Teste Local
 ```bash
 cmake -S . -B build_sim
 cmake --build build_sim
 ./build_sim/red_ball_360_sim
 ```
-
-## Compilação para Xbox 360 RGH (`default.xex`)
-Use um ambiente Debian 13 (Linux/WSL ou GitHub Actions) com `xenosworks/xsdk` (commit `9e6de98f6b5d737bce0fecd2864edae94bdd2637`), toolchain `powerpc-xsdk-elf-`, CMake e Ninja, gerando `build/default.xex` para execução no Aurora Dashboard / Xbox 360 RGH.

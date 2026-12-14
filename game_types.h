@@ -31,14 +31,43 @@ enum class PlayerAnimState {
     Defeat
 };
 
+enum class EnemyBehavior {
+    Patrol,
+    PlatformMover,
+    Chaser,
+    WorldHazard
+};
+
+enum class ScreenState {
+    MainMenu,
+    WorldSelect,
+    LevelSelect,
+    Playing,
+    Paused,
+    Settings,
+    Credits,
+    Victory,
+    Defeat
+};
+
 struct InputState {
-    float move_x = 0.0f;        // Analógico esquerdo (-1.0 a 1.0)
+    float move_x = 0.0f;          // Analógico esquerdo (-1.0 a 1.0)
     float move_y = 0.0f;
-    bool jump_pressed = false;    // Botão A (borda de pressionar)
+    bool jump_pressed = false;      // Botão A (borda de pressionar)
     bool jump_held = false;
-    bool pause_pressed = false;   // Start
-    bool back_pressed = false;    // B
-    bool restart_pressed = false; // RB
+    bool pause_pressed = false;     // Start
+    bool back_pressed = false;      // B
+    bool restart_pressed = false;   // RB
+};
+
+struct MovingPlatform {
+    Rect rect;
+    Vec2 start_pos;
+    Vec2 end_pos;
+    float speed = 90.0f;
+    float progress = 0.0f;
+    int direction = 1;
+    Vec2 delta{0.0f, 0.0f};
 };
 
 struct PushBox {
@@ -54,6 +83,38 @@ struct Collectible {
     bool collected = false;
 };
 
+struct Enemy {
+    int id = 0;
+    EnemyBehavior behavior = EnemyBehavior::Patrol;
+    Vec2 pos{0.0f, 0.0f};
+    Vec2 vel{0.0f, 0.0f};
+    float radius = 20.0f;
+    float min_x = 0.0f;
+    float max_x = 0.0f;
+    float patrol_speed = 110.0f;
+    float chase_range = 280.0f;
+    float chase_speed = 165.0f;
+    int hp = 1;
+    bool alive = true;
+    int dir = 1;
+};
+
+struct Boss {
+    std::string name;
+    int world_index = 1;
+    Vec2 pos{0.0f, 0.0f};
+    Vec2 vel{0.0f, 0.0f};
+    float radius = 46.0f;
+    int hp = 10;
+    int max_hp = 10;
+    float pattern_timer = 0.0f;
+    float vulnerable_timer = 0.0f;
+    bool vulnerable = false;
+    bool defeated = false;
+    int phase = 1;
+    int dir = -1;
+};
+
 struct LevelData {
     std::string name;
     int world_index = 1;
@@ -66,10 +127,14 @@ struct LevelData {
     Vec2 checkpoint_pos{1550.0f, 420.0f};
     bool checkpoint_active = false;
     Rect goal_zone{2960.0f, 380.0f, 90.0f, 140.0f};
+    bool has_boss = false;
 
     std::vector<Rect> platforms;
+    std::vector<MovingPlatform> moving_platforms;
     std::vector<PushBox> boxes;
     std::vector<Collectible> collectibles;
+    std::vector<Enemy> enemies;
+    Boss boss{};
 };
 
 struct PhysicsConfig {
@@ -84,6 +149,8 @@ struct PhysicsConfig {
     float max_fall_speed = 980.0f;
     float coyote_time = 0.09f;
     float jump_buffer_time = 0.10f;
+    int max_hp = 3;
+    float invuln_time = 1.0f;
 };
 
 struct Player {
@@ -92,6 +159,8 @@ struct Player {
     float radius = 24.0f;
     float rotation = 0.0f;
 
+    int hp = 3;
+    int max_hp = 3;
     bool on_ground = false;
     bool dead = false;
     bool level_cleared = false;
@@ -108,6 +177,22 @@ struct Camera {
     Vec2 pos{0.0f, 0.0f};
     float smooth_speed = 8.5f;
     float look_ahead_x = 90.0f;
+};
+
+struct LevelProgress {
+    bool unlocked = false;
+    bool completed = false;
+    int stars = 0;
+    int best_coins = 0;
+};
+
+struct SaveData {
+    int selected_world = 1;
+    int selected_level = 1;
+    int total_coins = 0;
+    float music_volume = 0.8f;
+    float sfx_volume = 0.9f;
+    LevelProgress levels[3][10]{};
 };
 
 } // namespace redball360
